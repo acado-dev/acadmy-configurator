@@ -29,16 +29,12 @@ export default function EventRegisteredUsers({ title, rows }: { title: string; r
       <CardContent>
         <div className="rounded-md border">
           <Table>
-            <TableHeader><TableRow>{['Full name', 'Email', 'Phone', 'Current country', 'Nationality', 'Date of birth', 'Degree level', 'Target intake', 'Current education / background', 'Speaker question', 'Privacy consent', 'Communication consent', 'Status', 'Submitted on', 'Details'].map(label => <TableHead key={label} className="whitespace-nowrap">{label}</TableHead>)}</TableRow></TableHeader>
+            <TableHeader><TableRow>{['Name', 'Email', 'Phone', 'Status', 'Submitted on', 'Details'].map(label => <TableHead key={label} className="whitespace-nowrap">{label}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
-              {rows.length === 0 && <TableRow><TableCell colSpan={15} className="py-8 text-center text-muted-foreground">No registrations for this event yet.</TableCell></TableRow>}
+              {rows.length === 0 && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">No registrations for this event yet.</TableCell></TableRow>}
               {rows.map(row => <TableRow key={row.learnerId}>
                 <TableCell className="whitespace-nowrap font-medium">{row.fullName}{row.sample && <Badge variant="outline" className="ml-2">Sample</Badge>}</TableCell>
                 <TableCell>{maskEmail(row.email)}</TableCell><TableCell className="whitespace-nowrap">{maskedPhone(row.phone)}</TableCell>
-                <TableCell>{row.country}</TableCell><TableCell>{row.nationality}</TableCell><TableCell className="whitespace-nowrap">{date(row.dateOfBirth, true)}</TableCell>
-                <TableCell>{row.degreeLevel}</TableCell><TableCell>{row.targetIntake}</TableCell>
-                <TableCell><span className="line-clamp-2 min-w-32">{row.education}</span></TableCell><TableCell>{row.speakerQuestion ? 'Provided' : 'Not provided'}</TableCell>
-                <TableCell>{consent(row.privacyConsent)}</TableCell><TableCell>{consent(row.communicationConsent)}</TableCell>
                 <TableCell><Badge variant="secondary" className="whitespace-nowrap">{registrationStatusLabel[row.status]}</Badge></TableCell><TableCell>{date(row.submittedAt)}</TableCell>
                 <TableCell><Button variant="ghost" size="icon" aria-label={`View registration for ${row.fullName}`} title="View registration" onClick={() => setSelected(row)}><Eye className="h-4 w-4" /></Button></TableCell>
               </TableRow>)}
