@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Mail, Lock, User, Phone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AcadoLogo } from "@/components/AcadoLogo";
 import { triggerCommunication } from "@/lib/messaging";
+import { eventAuthId, eventAuthQuery, eventPublicPath } from '@/lib/eventRegistrationRules';
 
 const UserRegister = () => {
   const [formData, setFormData] = useState({
@@ -19,6 +20,8 @@ const UserRegister = () => {
     confirmPassword: "",
   });
   const navigate = useNavigate();
+  const eventId = eventAuthId(useLocation().search);
+  const eventQuery = eventId ? eventAuthQuery(eventId) : '';
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -37,23 +40,24 @@ const UserRegister = () => {
     localStorage.setItem("userAuth", JSON.stringify({ 
       email: formData.email, 
       role: "user",
-      name: `${formData.firstName} ${formData.lastName}`
+      name: `${formData.firstName} ${formData.lastName}`,
+      phone: formData.phone,
     }));
     
     const context = {
       name: `${formData.firstName} ${formData.lastName}`,
       email: formData.email,
-      verification_link: `${window.location.origin}/user/login`,
+      verification_link: `${window.location.origin}/user/login${eventQuery}`,
     };
     triggerCommunication('user_registration', context);
     triggerCommunication('account_verification', context);
 
-    toast({
+    if (!eventId) toast({
       title: "Registration Successful!",
       description: "Your welcome and verification messages have been sent. Let's build your portfolio!",
     });
     
-    navigate("/user/portfolio/create");
+    navigate(eventId ? `${eventPublicPath(eventId)}?register=1` : '/user/portfolio/create', { replace: Boolean(eventId) });
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -186,7 +190,7 @@ const UserRegister = () => {
         <CardFooter>
           <p className="text-center text-sm text-muted-foreground w-full">
             Already have an account?{" "}
-            <Link to="/user/login" className="text-primary hover:underline">
+            <Link to={`/user/login${eventQuery}`} className="text-primary hover:underline">
               Sign in here
             </Link>
           </p>

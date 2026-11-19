@@ -26,6 +26,7 @@ export interface EventStage {
 export interface Event {
   id: string;
   universityId?: string;
+  qrEnabled?: boolean;
   // Basic Details
   logo?: string;
   title: string;

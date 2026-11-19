@@ -212,6 +212,33 @@ const sampleEvents = (): Event[] => [
     views: 42,
     completions: 0,
   },
+  {
+    id: "event-sample-jamk",
+    universityId: "u-jamk",
+    title: "JAMK Study Abroad Open House",
+    conductedBy: "JAMK University of Applied Sciences",
+    categoryTags: ["Admissions", "Open House"],
+    functionalDomain: "Higher Education",
+    jobRole: "",
+    skills: [],
+    difficultyLevel: "beginner",
+    subscriptionType: "free",
+    isPopular: false,
+    description: "Meet JAMK admissions staff and current students to learn about degree programmes and campus life in Jyväskylä.",
+    registrationStartDate: iso(-5),
+    registrationEndDate: iso(10),
+    eventDate: iso(12),
+    eventTime: "10:00",
+    mode: "online",
+    eligibility: { type: "everyone" },
+    registrationSettings: { approval: "auto", maxSeats: 100, enableWaitlist: true },
+    stages: [],
+    status: "active",
+    createdAt: iso(-8),
+    updatedAt: iso(-5),
+    publishedAt: iso(-5),
+    createdBy: "admin",
+  },
 ];
 
 const assessmentAnswers = (variant: number): EventAnswer[] => {
@@ -380,9 +407,13 @@ const sampleResponses = (): EventActivityResponse[] => {
 
 export const ensureEventSeed = () => {
   const existing = read<Event>(EVENTS_KEY);
-  const samples = sampleEvents();
-  const missing = samples.filter((s) => !existing.some((e) => e.id === s.id));
-  if (missing.length) write(EVENTS_KEY, [...missing, ...existing]);
+  const seeded = read<string>("acado_seeded_event_ids");
+  const newSamples = sampleEvents().filter(event => !seeded.includes(event.id));
+  if (newSamples.length) {
+    const missing = newSamples.filter(sample => !existing.some(event => event.id === sample.id));
+    if (missing.length) write(EVENTS_KEY, [...missing, ...existing]);
+    write("acado_seeded_event_ids", [...seeded, ...newSamples.map(event => event.id)]);
+  }
 
   if (read<EventActivityResponse>(EVENT_RESPONSES_KEY).length === 0) {
     write(EVENT_RESPONSES_KEY, sampleResponses());
@@ -398,6 +429,9 @@ export const saveEvents = (events: Event[]) => write(EVENTS_KEY, events);
 
 export const getEvent = (id?: string): Event | undefined =>
   getEvents().find((e) => e.id === id);
+
+export const enableEventQr = (id: string) =>
+  saveEvents(getEvents().map(event => event.id === id ? { ...event, qrEnabled: true } : event));
 
 export const getEventResponses = (eventId: string, stageId?: string) => {
   ensureEventSeed();

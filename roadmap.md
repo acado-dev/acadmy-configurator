@@ -1,3 +1,9 @@
+# Event QR and registration
+- [x] Add stable QR links, viewing, downloading, sharing and legacy generation in both admin panels.
+- [x] Add the learner registration popup, account return flow, and event-specific admin registration details with sample records.
+- [x] Verify event isolation, consent, QR download decoding and learner-to-admin readback; all 62 tests passed.
+- [ ] Public links for newly created events and cross-device registration syncing require a shared data source and production accounts; the prototype uses browser-local records.
+
 # Domain Management
 - [x] Add Domain detail content-type tabs, requested columns, university filtering and isolated Technology reference samples; verify both panels.
 - [x] Add seeded domain/sub-domain management in both panels with university scope, filters, counts and safe deletion.

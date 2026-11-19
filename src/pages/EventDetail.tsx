@@ -19,15 +19,12 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { getEvent, getEventResponses, stageTypeLabel } from "@/lib/eventStorage";
+import { getDomainAdmin } from '@/lib/domainStorage';
+import { canManageEvent, registrationsForEvent } from '@/lib/eventRegistrationRules';
+import { useEventRegistrations } from '@/lib/eventRegistrations';
+import EventQR from '@/components/events/EventQR';
+import EventRegisteredUsers from '@/components/events/EventRegisteredUsers';
 
 const statusVariant: Record<string, "default" | "secondary" | "destructive" | "outline"> = {
   draft: "secondary",
@@ -41,12 +38,18 @@ const formatDate = (value?: string) =>
 
 const EventDetail = () => {
   const { id } = useParams();
-  const base = useLocation().pathname.startsWith('/university/') ? '/university/events' : '/events';
+  const university = useLocation().pathname.startsWith('/university/');
+  const base = university ? '/university/events' : '/events';
+  const scope = university ? getDomainAdmin().universityId : undefined;
   const navigate = useNavigate();
   const [tab, setTab] = useState("overview");
 
-  const event = useMemo(() => getEvent(id), [id]);
+  const event = useMemo(() => {
+    const record = getEvent(id);
+    return record && canManageEvent(record, university, scope) ? record : undefined;
+  }, [id, university, scope]);
   const responses = useMemo(() => (event ? getEventResponses(event.id) : []), [event]);
+  const registrations = useEventRegistrations();
 
   if (!event) {
     return (
@@ -62,6 +65,7 @@ const EventDetail = () => {
   }
 
   const stages = [...(event.stages || [])].sort((a, b) => a.order - b.order);
+  const eventRegistrations = registrationsForEvent(registrations, event.id);
 
   const stat = (label: string, value: string | number, Icon: typeof Users) => (
     <Card>
@@ -100,10 +104,11 @@ const EventDetail = () => {
               <p className="text-sm text-muted-foreground">{event.conductedBy}</p>
             </div>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button variant="outline" size="icon" onClick={() => navigate(base)} aria-label="Back to events">
               <ArrowLeft className="h-4 w-4" />
             </Button>
+            <EventQR key={event.id} event={event} />
             <Link to={`${base}/edit/${event.id}`}>
               <Button className="gap-2">
                 <Edit className="h-4 w-4" />
@@ -115,13 +120,13 @@ const EventDetail = () => {
       </Card>
 
       <div className="grid gap-4 md:grid-cols-3">
-        {stat("Registrations", event.registrations ?? 0, Users)}
+        {stat("Registrations", eventRegistrations.filter(row => row.status === 'registered').length, Users)}
         {stat("Views", event.views ?? 0, Eye)}
         {stat("Completions", event.completions ?? 0, Trophy)}
       </div>
 
       <Tabs value={tab} onValueChange={setTab} className="space-y-6">
-        <TabsList className="w-full grid grid-cols-2 md:grid-cols-5">
+        <TabsList className="grid h-auto w-full grid-cols-2 md:grid-cols-5">
           <TabsTrigger value="overview" className="gap-2">
             <FileText className="h-4 w-4" /> Overview
           </TabsTrigger>
@@ -294,54 +299,7 @@ const EventDetail = () => {
         </TabsContent>
 
         <TabsContent value="registrations">
-          <Card>
-            <CardHeader>
-              <CardTitle>Registrations</CardTitle>
-              <CardDescription>Learners who have engaged with this event</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="rounded-md border">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Learner</TableHead>
-                      <TableHead>Email</TableHead>
-                      <TableHead>Stages attempted</TableHead>
-                      <TableHead>Last activity</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {Object.values(
-                      responses.reduce<Record<string, { name: string; email: string; count: number; last: string }>>(
-                        (acc, r) => {
-                          const cur = acc[r.learnerId] || { name: r.learnerName, email: r.learnerEmail, count: 0, last: r.submittedAt };
-                          cur.count += 1;
-                          if (r.submittedAt > cur.last) cur.last = r.submittedAt;
-                          acc[r.learnerId] = cur;
-                          return acc;
-                        },
-                        {}
-                      )
-                    ).map((l) => (
-                      <TableRow key={l.email}>
-                        <TableCell className="font-medium">{l.name}</TableCell>
-                        <TableCell>{l.email}</TableCell>
-                        <TableCell>{l.count}</TableCell>
-                        <TableCell>{formatDate(l.last)}</TableCell>
-                      </TableRow>
-                    ))}
-                    {responses.length === 0 && (
-                      <TableRow>
-                        <TableCell colSpan={4} className="text-center py-8 text-muted-foreground">
-                          No registrations with activity yet.
-                        </TableCell>
-                      </TableRow>
-                    )}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
+          <EventRegisteredUsers key={event.id} title={event.title} rows={eventRegistrations} />
         </TabsContent>
 
         <TabsContent value="settings" className="space-y-6">

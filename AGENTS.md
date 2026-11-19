@@ -17,3 +17,5 @@
 
 - Domain Management uses a seeded prototype taxonomy and a content-type/record-ID mapping store shared by existing editors; mapping rules centrally enforce active choices, matching parents and university scope, and deletion preserves mapped content.
 - Domain detail reference content stays separate from actual mappings and content stores, with sample labels and institution-scoped presentation, so examples never become newsletter recipients or alter deletion rules.
+
+- Prototype event QR links use the immutable event ID and return learners to the same event after account entry; registration snapshots are keyed by event and learner and kept separate from stage responses and newsletter consent.

@@ -28,6 +28,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 // User pages
 import UserLogin from '@/pages/UserLogin';
 import UserRegister from '@/pages/UserRegister';
+import PublicEventDetail from '@/pages/user/PublicEventDetail';
 import UserLayout from '@/components/UserLayout';
 import UserProtectedRoute from '@/components/UserProtectedRoute';
 import UserDashboard from '@/pages/user/UserDashboard';
@@ -291,6 +292,7 @@ const App = () => {
             </Route>
             
             {/* User Routes */}
+            <Route path="/event/:id" element={<PublicEventDetail />} />
             <Route path="/user/login" element={<UserLogin />} />
             <Route path="/user/register" element={<UserRegister />} />
             <Route path="/user" element={

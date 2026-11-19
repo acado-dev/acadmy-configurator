@@ -11,6 +11,8 @@ import EventDetailsStep from "@/components/events/EventDetailsStep";
 import EventStagesStep from "@/components/events/EventStagesStep";
 import EventReviewStep from "@/components/events/EventReviewStep";
 import { triggerCommunication, triggerSummary } from "@/lib/messaging";
+import { getEvent, getEvents, saveEvents } from '@/lib/eventStorage';
+import { canManageEvent } from '@/lib/eventRegistrationRules';
 
 const CreateEvent = () => {
   const navigate = useNavigate();
@@ -18,7 +20,10 @@ const CreateEvent = () => {
   const isEditMode = !!id;
   const university = useLocation().pathname.startsWith('/university/');
   const base = university ? '/university/events' : '/events';
-  const domainMapping = useContentDomain('event', id, university ? getDomainAdmin().universityId || '__unassigned__' : undefined);
+  const scope = university ? getDomainAdmin().universityId : undefined;
+  const domainMapping = useContentDomain('event', id, university ? scope || '__unassigned__' : undefined);
+  const existing = id ? getEvent(id) : undefined;
+  const permitted = (!university || Boolean(scope)) && (!id || Boolean(existing && canManageEvent(existing, university, scope)));
 
   const [currentStep, setCurrentStep] = useState(1);
   const [eventData, setEventData] = useState<Partial<Event>>({
@@ -39,14 +44,11 @@ const CreateEvent = () => {
   });
 
   useEffect(() => {
-    if (isEditMode) {
-      const events = JSON.parse(localStorage.getItem("events") || "[]");
-      const event = events.find((e: Event) => e.id === (id || eventData.id));
-      if (event) {
-        setEventData(event);
-      }
+    if (id && permitted) {
+      const event = getEvent(id);
+      if (event) setEventData(event);
     }
-  }, [id, isEditMode]);
+  }, [id, permitted]);
 
   const steps = [
     { number: 1, title: "Event Details", component: EventDetailsStep },
@@ -66,33 +68,32 @@ const CreateEvent = () => {
     }
   };
 
-  const handleSaveDraft = () => {
+  const persistEvent = (status: 'draft' | 'active') => {
+    if (!permitted) return;
     const mappingError = domainMapping.error();
     if (mappingError) { toast({ title: mappingError, variant: 'destructive' }); return; }
-    const events = JSON.parse(localStorage.getItem("events") || "[]");
-    
-    const updatedEvent: Event = {
+    const events = getEvents();
+    const stored = events.find(event => event.id === (id || eventData.id));
+    const now = new Date().toISOString();
+    const saved = {
       ...eventData,
       universityId: domainMapping.value.universityId,
-      id: eventData.id || `event-${Date.now()}`,
-      status: "draft",
-      updatedAt: new Date().toISOString(),
-      createdAt: eventData.createdAt || new Date().toISOString(),
+      id: stored?.id || `event-${crypto.randomUUID()}`,
+      qrEnabled: stored ? stored.qrEnabled : true,
+      status,
+      publishedAt: status === 'active' ? stored?.publishedAt || now : stored?.publishedAt,
+      updatedAt: now,
+      createdAt: stored?.createdAt || now,
       createdBy: "admin",
     } as Event;
+    saveEvents(stored ? events.map(event => event.id === saved.id ? saved : event) : [...events, saved]);
+    domainMapping.save(saved.id);
+    setEventData(saved);
+    return saved;
+  };
 
-    if (id || eventData.id) {
-      const index = events.findIndex((e: Event) => e.id === (id || eventData.id));
-      if (index !== -1) {
-        events[index] = updatedEvent;
-      }
-    } else {
-      events.push(updatedEvent);
-    }
-
-    localStorage.setItem("events", JSON.stringify(events));
-    domainMapping.save(updatedEvent.id);
-    setEventData(updatedEvent);
+  const handleSaveDraft = () => {
+    if (!persistEvent('draft')) return;
     toast({
       title: "Draft saved",
       description: "Your event has been saved as draft.",
@@ -100,32 +101,8 @@ const CreateEvent = () => {
   };
 
   const handlePublish = () => {
-    const mappingError = domainMapping.error();
-    if (mappingError) { toast({ title: mappingError, variant: 'destructive' }); return; }
-    const events = JSON.parse(localStorage.getItem("events") || "[]");
-    
-    const publishedEvent: Event = {
-      ...eventData,
-      universityId: domainMapping.value.universityId,
-      id: eventData.id || `event-${Date.now()}`,
-      status: "active",
-      publishedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      createdAt: eventData.createdAt || new Date().toISOString(),
-      createdBy: "admin",
-    } as Event;
-
-    if (id || eventData.id) {
-      const index = events.findIndex((e: Event) => e.id === (id || eventData.id));
-      if (index !== -1) {
-        events[index] = publishedEvent;
-      }
-    } else {
-      events.push(publishedEvent);
-    }
-
-    localStorage.setItem("events", JSON.stringify(events));
-    domainMapping.save(publishedEvent.id);
+    const publishedEvent = persistEvent('active');
+    if (!publishedEvent) return;
     const dispatched = triggerCommunication(
       isEditMode ? 'event_updated' : 'event_published',
       {
@@ -145,6 +122,8 @@ const CreateEvent = () => {
   };
 
   const CurrentStepComponent = steps[currentStep - 1].component;
+
+  if (!permitted) return <div className="container mx-auto space-y-4 p-6"><p>This event is not available.</p><Button onClick={() => navigate(base)}>Back to Events</Button></div>;
 
   return (
     <div className="min-h-screen bg-background-secondary">

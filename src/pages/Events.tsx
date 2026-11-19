@@ -34,6 +34,9 @@ import {
 import { toast } from "@/hooks/use-toast";
 import { Event } from "@/types/event";
 import { getEvents, saveEvents } from "@/lib/eventStorage";
+import EventQR from '@/components/events/EventQR';
+import { useEventRegistrations } from '@/lib/eventRegistrations';
+import { canManageEvent, registrationsForEvent } from '@/lib/eventRegistrationRules';
 
 const Events = () => {
   const university = useLocation().pathname.startsWith('/university/');
@@ -47,11 +50,14 @@ const Events = () => {
 
   // Load events from localStorage (seeded with sample events)
   const [events, setEvents] = useState<Event[]>(() => getEvents());
+  const registrations = useEventRegistrations();
+  const registrationCount = (id: string) => registrationsForEvent(registrations, id).filter(row => row.status === 'registered').length;
+  const scopedEvents = events.filter(event => canManageEvent(event, university, scope));
 
 
   const handleDelete = () => {
     if (selectedEvent) {
-      const updatedEvents = events.filter((e) => e.id !== selectedEvent.id);
+      const updatedEvents = getEvents().filter((e) => e.id !== selectedEvent.id);
       setEvents(updatedEvents);
       saveEvents(updatedEvents);
       toast({
@@ -77,11 +83,11 @@ const Events = () => {
     );
   };
 
-  const filteredEvents = events.filter((event) => {
-    const matchesSearch = event.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      event.conductedBy.toLowerCase().includes(searchQuery.toLowerCase());
+  const filteredEvents = scopedEvents.filter((event) => {
+    const matchesSearch = (event.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (event.conductedBy || '').toLowerCase().includes(searchQuery.toLowerCase());
     const matchesStatus = statusFilter === "all" || event.status === statusFilter;
-    const matchesUniversity = university ? event.universityId === scope : universityFilter === 'all' || (event.universityId || '') === (universityFilter === 'platform' ? '' : universityFilter);
+    const matchesUniversity = university || universityFilter === 'all' || (event.universityId || '') === (universityFilter === 'platform' ? '' : universityFilter);
     return matchesSearch && matchesStatus && matchesUniversity;
   });
 
@@ -111,9 +117,9 @@ const Events = () => {
             <Calendar className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{events.length}</div>
+            <div className="text-2xl font-bold">{scopedEvents.length}</div>
             <p className="text-xs text-muted-foreground">
-              {events.filter(e => e.status === "active").length} active
+              {scopedEvents.filter(e => e.status === "active").length} active
             </p>
           </CardContent>
         </Card>
@@ -124,7 +130,7 @@ const Events = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {events.reduce((sum, e) => sum + (e.registrations || 0), 0)}
+              {scopedEvents.reduce((sum, e) => sum + registrationCount(e.id), 0)}
             </div>
             <p className="text-xs text-muted-foreground">Across all events</p>
           </CardContent>
@@ -200,16 +206,16 @@ const Events = () => {
                     <TableRow key={event.id}>
                       <TableCell className="font-medium">
                         <Link to={`${base}/${event.id}`} className="hover:underline">
-                          {event.title}
+                          {event.title || 'Untitled event'}
                         </Link>
                       </TableCell>
                       <TableCell>{event.conductedBy}</TableCell>
                       <TableCell>
-                        {new Date(event.eventDate).toLocaleDateString()}
+                        {event.eventDate ? new Date(event.eventDate).toLocaleDateString() : '—'}
                       </TableCell>
                       <TableCell className="capitalize">{event.mode}</TableCell>
                       <TableCell>{getStatusBadge(event.status)}</TableCell>
-                      <TableCell>{event.registrations || 0}</TableCell>
+                      <TableCell>{registrationCount(event.id)}</TableCell>
                       <TableCell className="text-right">
                         <div className="flex justify-end gap-2">
                           <Link to={`${base}/${event.id}`}>
@@ -222,6 +228,7 @@ const Events = () => {
                               <Edit className="h-4 w-4" />
                             </Button>
                           </Link>
+                          <EventQR event={event} compact />
                           <Button
                             variant="ghost"
                             size="icon"
@@ -243,7 +250,7 @@ const Events = () => {
           </div>
 
           <div className="text-sm text-muted-foreground">
-            Showing {filteredEvents.length} of {events.length} events
+            Showing {filteredEvents.length} of {scopedEvents.length} events
           </div>
         </CardContent>
       </Card>

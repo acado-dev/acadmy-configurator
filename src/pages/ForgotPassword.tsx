@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   Card,
   CardContent,
@@ -15,12 +15,16 @@ import { Mail, CheckCircle2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { AcadoLogo } from '@/components/AcadoLogo';
 import { triggerCommunication, triggerSummary } from '@/lib/messaging';
+import { eventAuthId, eventAuthQuery } from '@/lib/eventRegistrationRules';
 
 interface Props {
   loginPath?: string;
 }
 
 const ForgotPassword = ({ loginPath = '/user/login' }: Props) => {
+  const { search } = useLocation();
+  const eventId = loginPath === '/user/login' ? eventAuthId(search) : null;
+  const returnPath = eventId ? `${loginPath}${eventAuthQuery(eventId)}` : loginPath;
   const { toast } = useToast();
   const [email, setEmail] = useState('');
   const [sent, setSent] = useState(false);
@@ -31,7 +35,7 @@ const ForgotPassword = ({ loginPath = '/user/login' }: Props) => {
     const result = triggerCommunication('forgot_password', {
       name: email.split('@')[0],
       email,
-      reset_link: `${window.location.origin}${loginPath}?reset=1`,
+      reset_link: `${window.location.origin}${returnPath}${eventId ? '&' : '?'}reset=1`,
     });
     setSent(true);
     toast({ title: 'Reset instructions sent', description: triggerSummary(result) });
@@ -79,7 +83,7 @@ const ForgotPassword = ({ loginPath = '/user/login' }: Props) => {
           )}
         </CardContent>
         <CardFooter className="justify-center">
-          <Link to={loginPath} className="text-sm text-primary hover:underline">
+          <Link to={returnPath} className="text-sm text-primary hover:underline">
             Back to sign in
           </Link>
         </CardFooter>

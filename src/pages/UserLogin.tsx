@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, Link, useLocation } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -7,11 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Mail, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { AcadoLogo } from "@/components/AcadoLogo";
+import { eventAuthId, eventAuthQuery, eventPublicPath } from '@/lib/eventRegistrationRules';
 
 const UserLogin = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const navigate = useNavigate();
+  const eventId = eventAuthId(useLocation().search);
+  const eventQuery = eventId ? eventAuthQuery(eventId) : '';
   const { toast } = useToast();
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -20,13 +23,13 @@ const UserLogin = () => {
     // Mock login - accept any credentials for demo
     if (email && password) {
       localStorage.setItem("userAuth", JSON.stringify({ email, role: "user" }));
-      toast({
+      if (!eventId) toast({
         title: "Welcome back!",
         description: "Successfully logged in to your account.",
       });
       // Add small delay to ensure localStorage is set
       setTimeout(() => {
-        navigate("/user/dashboard");
+        navigate(eventId ? `${eventPublicPath(eventId)}?register=1` : '/user/dashboard', { replace: Boolean(eventId) });
       }, 100);
     } else {
       toast({
@@ -85,7 +88,7 @@ const UserLogin = () => {
               </div>
             </div>
             <div className="flex items-center justify-between">
-              <Link to="/user/forgot-password" className="text-sm text-primary hover:underline">
+              <Link to={`/user/forgot-password${eventQuery}`} className="text-sm text-primary hover:underline">
                 Forgot password?
               </Link>
               <Link to="/login" className="text-sm text-muted-foreground hover:text-primary">
@@ -100,7 +103,7 @@ const UserLogin = () => {
         <CardFooter>
           <p className="text-center text-sm text-muted-foreground w-full">
             Don't have an account?{" "}
-            <Link to="/user/register" className="text-primary hover:underline">
+            <Link to={`/user/register${eventQuery}`} className="text-primary hover:underline">
               Register here
             </Link>
           </p>
