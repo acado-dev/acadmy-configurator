@@ -1,4 +1,4 @@
-import { Course, CourseProgrammeGroup } from '@/types/course';
+import { Course, CourseFaq, CourseProgrammeGroup } from '@/types/course';
 
 /** Resolve legacy content without mutating it. Explicit groups are authoritative,
  * including empty groups, so deleted points never return on reload. */
@@ -34,6 +34,10 @@ export const resolveProgrammeGroups = (course: Partial<Course>): CourseProgramme
   groups.forEach((group) => { group.points = [...new Set(group.points)]; });
   return groups;
 };
+
+/** FAQs shown on the learner course page: explicit records only, blank questions never rendered. */
+export const resolveCourseFaqs = (course: Partial<Course>): CourseFaq[] =>
+  (course.faqs || []).filter((faq) => faq.question.trim() !== '');
 
 const INTERESTS_KEY = 'courseInterests';
 
@@ -341,6 +345,44 @@ export const ensureCourseDetailsSeed = () => {
         title: 'Frequently Asked Questions',
         content:
           'Can I work during the fellowship? Part-time work is possible alongside the research plan.\nIs the programme fully on-site? Yes, with hybrid supervision during the placement term.',
+      },
+    ],
+    faqs: [
+      {
+        id: 'faq-1',
+        question: 'Can I work during the fellowship?',
+        answer:
+          'Yes. Part-time work is possible alongside the research plan, and the placement term is scheduled so evening and weekend work fits around it.',
+      },
+      {
+        id: 'faq-2',
+        question: 'Is the programme fully on-site?',
+        answer:
+          'Yes, with hybrid supervision during the placement term. Most supervision meetings can be held online by agreement with your supervisor.',
+      },
+      {
+        id: 'faq-3',
+        question: 'Is there a tuition fee?',
+        answer:
+          'No. The fellowship carries no tuition fee and includes a monthly research grant for the placement period.',
+      },
+      {
+        id: 'faq-4',
+        question: 'What documents do I need to apply?',
+        answer:
+          'A degree certificate and transcript, CV, motivation letter, and proof of English proficiency at B2 level or higher.',
+      },
+      {
+        id: 'faq-5',
+        question: 'Do you help with the residence permit?',
+        answer:
+          'Yes. The international office supports residence permit applications and arrival services for accepted fellows.',
+      },
+      {
+        id: 'faq-6',
+        question: 'Is student housing available?',
+        answer:
+          'Student housing is available in Mikkeli within walking distance of the campus. Apply early, as availability changes around the start of each term.',
       },
     ],
   };

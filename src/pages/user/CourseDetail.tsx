@@ -29,6 +29,7 @@ import { University } from "@/types/application";
 import {
   ensureCourseDetailsSeed,
   resolveProgrammeGroups,
+  resolveCourseFaqs,
   getCourseInterestCount,
   getInterestUserKey,
   hasUserMarkedInterest,
@@ -138,6 +139,7 @@ const CourseDetail = () => {
   const careerFileIsImage = course.careerSectionFileUrl?.startsWith("data:image/") || /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(course.careerSectionFileUrl || "");
   const students = (course.testimonials || []).filter((t) => t.kind === "student");
   const faculty = (course.testimonials || []).filter((t) => t.kind === "faculty");
+  const faqs = resolveCourseFaqs(course);
 
   const testimonialCard = (t: (typeof students)[number]) => (
     <Card key={t.id}>
@@ -271,20 +273,20 @@ const CourseDetail = () => {
               </section>
             )}
 
-            {/* Programme information accordions */}
-            {!!course.infoSections?.length && (
+            {/* Frequently asked questions */}
+            {!!faqs.length && (
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Programme information</CardTitle>
+                  <CardTitle className="text-lg">Frequently asked questions</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <Accordion type="single" collapsible className="w-full">
-                    {course.infoSections.map((s) => (
-                      <AccordionItem key={s.id} value={s.id}>
-                        <AccordionTrigger>{s.title}</AccordionTrigger>
+                    {faqs.map((faq) => (
+                      <AccordionItem key={faq.id} value={faq.id}>
+                        <AccordionTrigger>{faq.question}</AccordionTrigger>
                         <AccordionContent>
                           <p className="whitespace-pre-wrap text-muted-foreground">
-                            {s.content}
+                            {faq.answer}
                           </p>
                         </AccordionContent>
                       </AccordionItem>

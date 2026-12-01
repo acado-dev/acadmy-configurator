@@ -1,5 +1,6 @@
 # Architecture rules
 - Course create/edit and learner detail share `resolveProgrammeGroups`: explicit Learn/Apply/Grow records override legacy benefits/outcomes/skills, preserving legacy fields without reintroducing removed points. Career attachments live once on the course, not individual roles.
+- Course FAQs are explicit `faqs` question/answer records edited in the shared course details editor and rendered through `resolveCourseFaqs` on the learner course page; the legacy `infoSections` content stays on the record but is neither edited nor displayed.
 
 - Keep contact queries, newsletter drafts and consent records in the dedicated websiteCommunication store using the existing localStorage pattern; eligibility is computed centrally to prevent newsletter audiences from including contact queries, withdrawn consent or sample data.
 - Keep website communication screens within the existing Super Admin route tree; email delivery must remain explicitly unavailable until a real server-side marketing service and authenticated authorization are configured, never simulate sent campaigns.

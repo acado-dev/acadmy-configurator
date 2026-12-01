@@ -66,6 +66,7 @@ export type CourseDetailsData = Pick<
   | 'careerPaths'
   | 'testimonials'
   | 'infoSections'
+  | 'faqs'
 >;
 
 export const emptyCourseDetails: CourseDetailsData = {
@@ -99,6 +100,7 @@ export const emptyCourseDetails: CourseDetailsData = {
   careerPaths: [],
   testimonials: [],
   infoSections: [],
+  faqs: [],
 };
 
 export const extractCourseDetails = (course: Partial<Course>): CourseDetailsData => ({
@@ -133,6 +135,7 @@ export const extractCourseDetails = (course: Partial<Course>): CourseDetailsData
   careerPaths: course.careerPaths || [],
   testimonials: course.testimonials || [],
   infoSections: course.infoSections || [],
+  faqs: course.faqs || [],
 });
 
 interface Props {
@@ -771,14 +774,14 @@ const CourseDetailsEditor: React.FC<Props> = ({ value, onChange }) => {
         </div>
       </Card>
 
-      {/* Programme Information accordions */}
+      {/* Frequently Asked Questions */}
       <Card className="p-6">
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-xl font-semibold mb-1">Programme Information</h2>
+              <h2 className="text-xl font-semibold mb-1">Frequently Asked Questions</h2>
               <p className="text-sm text-muted-foreground">
-                Expandable sections such as Curriculum, Eligibility, Fees & Funding, Visa Support
+                Questions and answers students can open on the course page
               </p>
             </div>
             <Button
@@ -786,36 +789,37 @@ const CourseDetailsEditor: React.FC<Props> = ({ value, onChange }) => {
               variant="outline"
               size="sm"
               onClick={() =>
-                set('infoSections', [
-                  ...(value.infoSections || []),
-                  { id: newEntryId(), title: '', content: '' },
+                set('faqs', [
+                  ...(value.faqs || []),
+                  { id: newEntryId(), question: '', answer: '' },
                 ])
               }
             >
               <Plus className="w-3.5 h-3.5 mr-1" />
-              Add Section
+              Add FAQ
             </Button>
           </div>
           <Separator />
-          {(value.infoSections || []).map((s, i) => (
-            <div key={s.id} className="rounded-lg border p-4 space-y-3">
+          {(value.faqs || []).map((faq, i) => (
+            <div key={faq.id} className="rounded-lg border p-4 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-muted-foreground">
-                  Section {i + 1}
+                  FAQ {i + 1}
                 </span>
                 <div className="flex items-center gap-1">
-                  {reorderButtons(i, (value.infoSections || []).length, (dir) =>
-                    set('infoSections', move(value.infoSections || [], i, dir))
+                  {reorderButtons(i, (value.faqs || []).length, (dir) =>
+                    set('faqs', move(value.faqs || [], i, dir))
                   )}
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="h-7 w-7 text-destructive"
+                    aria-label={`Remove FAQ ${i + 1}`}
                     onClick={() =>
                       set(
-                        'infoSections',
-                        (value.infoSections || []).filter((x) => x.id !== s.id)
+                        'faqs',
+                        (value.faqs || []).filter((x) => x.id !== faq.id)
                       )
                     }
                   >
@@ -824,28 +828,30 @@ const CourseDetailsEditor: React.FC<Props> = ({ value, onChange }) => {
                 </div>
               </div>
               <Input
-                value={s.title}
+                aria-label={`FAQ ${i + 1} question`}
+                value={faq.question}
                 onChange={(e) =>
                   set(
-                    'infoSections',
-                    (value.infoSections || []).map((x) =>
-                      x.id === s.id ? { ...x, title: e.target.value } : x
+                    'faqs',
+                    (value.faqs || []).map((x) =>
+                      x.id === faq.id ? { ...x, question: e.target.value } : x
                     )
                   )
                 }
-                placeholder="Section title (e.g., Eligibility Criteria)"
+                placeholder="Question (e.g., Is there a tuition fee?)"
               />
               <Textarea
-                value={s.content}
+                aria-label={`FAQ ${i + 1} answer`}
+                value={faq.answer}
                 onChange={(e) =>
                   set(
-                    'infoSections',
-                    (value.infoSections || []).map((x) =>
-                      x.id === s.id ? { ...x, content: e.target.value } : x
+                    'faqs',
+                    (value.faqs || []).map((x) =>
+                      x.id === faq.id ? { ...x, answer: e.target.value } : x
                     )
                   )
                 }
-                placeholder="Section content..."
+                placeholder="Answer shown to students..."
                 rows={3}
               />
             </div>

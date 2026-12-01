@@ -43,3 +43,7 @@
 - [x] Add university-linked prototype content and separate drafts/published snapshots with sample data.
 - [x] Add shared eight-section editor and university navigation links for both admin panels.
 - [x] Add preview and published-only internal learner page; verify save, publish, unpublish, ordering and university isolation. Seven publication-rule tests and both admin flows passed; narrow-screen layout checked.
+
+# Course FAQs
+- [x] Replace the course editor's Programme Information section (after Testimonials) with a FAQs editor and render FAQs on the learner course page.
+- [x] Test FAQ rules (blank questions skipped, seed data, editor form data) and verify create/edit save plus learner-page rendering in the browser.

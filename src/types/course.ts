@@ -48,6 +48,12 @@ export interface CourseInfoSection {
   content: string;
 }
 
+export interface CourseFaq {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 export interface Course {
   id: string;
   name: string;
@@ -99,4 +105,5 @@ export interface Course {
   careerPaths?: CourseCareerPath[];
   testimonials?: CourseTestimonial[];
   infoSections?: CourseInfoSection[];
+  faqs?: CourseFaq[];
 }
